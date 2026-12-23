@@ -2,7 +2,7 @@
 #
 #   make data      regenerate Sources/ChaJing/Resources/cus.json (needs python3 + opencc)
 #   make build     swift build -c release
-#   make app       assemble dist/好查经.app (ad-hoc signed)
+#   make app       assemble dist/好查经.app (ad-hoc signed, sandboxed like the store build)
 #   make run       build the .app and open it
 #   make test      swift test
 #   make ui-shots  render offscreen UI screenshots into docs/ui/shots/ (never shows a window)
@@ -33,7 +33,7 @@ app: build
 	cp packaging/Info.plist "$(CONTENTS)/Info.plist"
 	cp packaging/AppIcon.icns "$(CONTENTS)/Resources/AppIcon.icns"
 	printf 'APPL????' > "$(CONTENTS)/PkgInfo"
-	codesign --force --deep --sign - "$(DIST)"
+	codesign --force --deep --entitlements packaging/ChaJing.entitlements --sign - "$(DIST)"
 	@echo "built $(DIST)"
 
 run: app

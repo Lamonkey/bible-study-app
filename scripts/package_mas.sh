@@ -23,10 +23,18 @@ swift build -c release --arch arm64 --arch x86_64
 BIN=.build/apple/Products/Release
 cp "$BIN/ChaJing" "$APP/Contents/MacOS/ChaJing"
 cp -R "$BIN/ChaJing_ChaJing.bundle" "$APP/Contents/Resources/"
+# The resource bundle holds only data, but the Xcode build system still names an executable
+# in its Info.plist; App Store Connect rejects that (error 90261).
+RES_PLIST="$APP/Contents/Resources/ChaJing_ChaJing.bundle/Contents/Info.plist"
+if /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$RES_PLIST" >/dev/null 2>&1; then
+  /usr/libexec/PlistBuddy -c 'Delete :CFBundleExecutable' "$RES_PLIST"
+fi
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+# A profile downloaded in a browser carries com.apple.quarantine, which App Store Connect rejects.
+xattr -cr "$APP"
 
 # The App Store entitlements must carry the team and app identifiers from the profile.
 security cms -D -i "$PROFILE" > "$OUT/profile.plist"
