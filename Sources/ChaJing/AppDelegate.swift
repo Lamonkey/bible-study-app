@@ -3,8 +3,6 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var statusItem: NSStatusItem!
     private var hotkey: GlobalHotkey?
-    /// Set only by the explicit 退出 commands; every other quit request just hides windows.
-    private var reallyQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = BibleStore.shared // load text up front so the first search is instant
@@ -21,23 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The hotkey only matters while the app is running, so keep running with no windows.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// Only 退出 in the menu-bar icon / app menu really quits. ⌘Q or "退出" from the Dock
-    /// just puts the windows away and leaves the app running in the background.
-    /// Logout / shutdown / restart carry a quit reason and are always honoured.
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if reallyQuit || Self.quitRequestedBySystem { return .terminateNow }
-        closeAllWindows()
-        return .terminateCancel
-    }
-
-    private static var quitRequestedBySystem: Bool {
-        guard let event = NSAppleEventManager.shared().currentAppleEvent,
-              event.eventClass == AEEventClass(kCoreEventClass),
-              event.eventID == AEEventID(kAEQuitApplication) else { return false }
-        return event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil
-    }
-
-    private func closeAllWindows() {
+    /// ⌥⌘W: put every window away but keep running, so the hotkey stays live.
+    /// ⌘Q and the Dock's 退出 really quit, like any Mac app.
+    @objc private func closeAllWindows() {
         SearchWindowController.shared.hide()
         AboutWindowController.shared.close()
         for c in ReaderWindows.shared.controllers { c.close() }
@@ -78,8 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(withTitle: "显示全部", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "关闭所有窗口（保留后台）", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        appMenu.addItem(withTitle: "退出好查经", action: #selector(quit), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: "退出好查经", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         main.addItem(submenu(appMenu, title: "好查经"))
 
         let file = NSMenu(title: "文件")
@@ -87,6 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         file.addItem(withTitle: "在新窗口打开经文", action: #selector(duplicateWindow(_:)), keyEquivalent: "d").target = self
         file.addItem(.separator())
         file.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let closeAll = file.addItem(withTitle: "关闭所有窗口（保留后台）", action: #selector(closeAllWindows), keyEquivalent: "w")
+        closeAll.keyEquivalentModifierMask = [.command, .option]
+        closeAll.target = self
         main.addItem(submenu(file, title: "文件"))
 
         let edit = NSMenu(title: "编辑")
@@ -149,7 +135,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc private func quit() {
-        reallyQuit = true
         NSApp.terminate(nil)
     }
 

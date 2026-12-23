@@ -40,8 +40,8 @@ pull requests are welcome all the same.
   window, and ⌘D in a reader duplicates it, so you can compare passages side by side.
   ← and → move between chapters.
 - **⌘⏎ copies** the selected verses with their reference.
-- **Stays out of the way.** It lives in the menu bar. Closing windows, ⌘Q and Quit from the
-  Dock only put the windows away; choose 退出好查经 from the menu-bar icon to really quit.
+- **Stays out of the way.** It lives in the menu bar. Closing windows (⌘W, or ⌥⌘W for all) keeps
+  it running so the shortcut stays live; ⌘Q quits.
 - Fully offline. It collects nothing. See [PRIVACY.md](PRIVACY.md).
 
 ## Build
